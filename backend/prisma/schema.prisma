@@ -1,0 +1,113 @@
+// Prisma schema for the CMS
+// Run `npx prisma migrate dev --name init` after configuring DATABASE_URL in .env
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  EDITOR
+  AUTHOR
+  VIEWER
+}
+
+enum ContentStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+model User {
+  id           String   @id @default(uuid())
+  name         String
+  email        String   @unique
+  passwordHash String
+  role         Role     @default(VIEWER)
+  active       Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  posts       BlogPost[]
+  services    Service[]
+  careers     Career[]
+
+  @@map("users")
+}
+
+model BlogPost {
+  id            String        @id @default(uuid())
+  title         String
+  slug          String        @unique
+  excerpt       String?
+  content       String        // rich text / HTML from the editor
+  coverImageUrl String?
+  tags          String[]      @default([])
+  status        ContentStatus @default(DRAFT)
+  publishedAt   DateTime?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  author   User   @relation(fields: [authorId], references: [id])
+  authorId String
+
+  @@index([status, publishedAt])
+  @@map("blog_posts")
+}
+
+model Service {
+  id            String        @id @default(uuid())
+  title         String
+  slug          String        @unique
+  summary       String?
+  content       String
+  iconUrl       String?
+  coverImageUrl String?
+  order         Int           @default(0)
+  status        ContentStatus @default(DRAFT)
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  author   User   @relation(fields: [authorId], references: [id])
+  authorId String
+
+  @@index([status, order])
+  @@map("services")
+}
+
+model Career {
+  id             String        @id @default(uuid())
+  title          String
+  slug           String        @unique
+  department     String?
+  location       String?
+  employmentType String?       // e.g. Full-time, Part-time, Contract
+  description    String
+  requirements   String?
+  status         ContentStatus @default(DRAFT)
+  closingDate    DateTime?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  author   User   @relation(fields: [authorId], references: [id])
+  authorId String
+
+  @@index([status, closingDate])
+  @@map("careers")
+}
+
+model Media {
+  id        String   @id @default(uuid())
+  filename  String
+  url       String
+  mimeType  String
+  size      Int
+  createdAt DateTime @default(now())
+
+  @@map("media")
+}
